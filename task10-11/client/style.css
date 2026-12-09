@@ -1,0 +1,16 @@
+:root { --bg:#f3f7f5; --card:#fff; --text:#17312b; --line:#c5d6d0; }
+:root.dark { --bg:#12201d; --card:#1b2f2a; --text:#e4f0ec; --line:#38534b; color-scheme:dark; }
+body { max-width:760px; margin:0 auto; padding:16px; font-family:system-ui,sans-serif; background:var(--bg); color:var(--text); }
+header { display:flex; justify-content:space-between; align-items:center; }
+form { display:flex; flex-wrap:wrap; gap:8px; }
+input, select, button { font:inherit; padding:6px 10px; background:var(--card); color:var(--text); border:1px solid var(--line); border-radius:6px; }
+button { cursor:pointer; }
+#summary { font-size:1.2rem; font-weight:600; }
+#message { color:#d64545; min-height:1.2em; }
+ul { list-style:none; padding:0; }
+li { display:flex; gap:8px; align-items:center; background:var(--card); padding:10px; margin-bottom:8px; border-left:5px solid; border-radius:6px; }
+li span { flex:1; overflow-wrap:anywhere; }
+li.income { border-color:#23945a; }
+li.expense { border-color:#d64545; }
+li.income strong { color:#23945a; }
+li.expense strong { color:#d64545; }
