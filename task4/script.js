@@ -1,186 +1,132 @@
-// Состояние игры
-let secretNumber = "";
-let attempts = 0;
-let history = [];
-let gameFinished = false;
+import {
+    generateSecretNumber,
+    validateNumber,
+    countBullsAndCows,
+    isWin,
+    isAlreadyTried,
+    pluralize,
+    formatHistoryItem,
+} from "./logic.js";
 
-// Элементы страницы
-const guessInput = document.querySelector("#guessInput");
-const checkButton = document.querySelector("#checkButton");
-const newGameButton = document.querySelector("#newGameButton");
-const errorMessage = document.querySelector("#errorMessage");
-const resultMessage = document.querySelector("#resultMessage");
+function initBullsAndCows() {
+    const DOM = {
+        guessInput: document.querySelector("#guessInput"),
+        checkButton: document.querySelector("#checkButton"),
+        newGameButton: document.querySelector("#newGameButton"),
+        errorMessage: document.querySelector("#errorMessage"),
+        resultMessage: document.querySelector("#resultMessage"),
+        historyList: document.querySelector("#historyList"),
+        emptyHistory: document.querySelector("#emptyHistory"),
+        attemptsCount: document.querySelector("#attemptsCount")
+    };
 
-// Генерирует четырёхзначное число с неповторяющимися цифрами.
-function generateSecretNumber() {
-    const digits = [];
+    const state = {
+        secret: "",
+        history: [],
+        finished: false,
+        error: "",
+        message: ""
+    };
 
-    while (digits.length < 4) {
-        const digit = Math.floor(Math.random() * 10).toString();
+    // СЛОЙ 1: ДАННЫЕ — вынесены в logic.js (там же лежат тесты)
 
-        if (digits.includes(digit)) {
-            continue;
+    // СЛОЙ 2: ОТОБРАЖЕНИЕ
+
+    function readGuess() {
+        return DOM.guessInput.value.trim();
+    }
+
+    function clearGuess() {
+        DOM.guessInput.value = "";
+    }
+
+    function render() {
+        const total = state.history.length;
+
+        DOM.attemptsCount.textContent = total;
+        DOM.errorMessage.textContent = state.error;
+        DOM.resultMessage.textContent = state.message;
+        DOM.guessInput.disabled = state.finished;
+        DOM.checkButton.disabled = state.finished;
+        DOM.emptyHistory.style.display = total === 0 ? "block" : "none";
+
+        const fragment = document.createDocumentFragment();
+
+        state.history.forEach((item, index) => {
+            const li = document.createElement("li");
+            li.textContent = formatHistoryItem(item, total - index);
+            fragment.appendChild(li);
+        });
+
+        DOM.historyList.innerHTML = "";
+        DOM.historyList.appendChild(fragment);
+
+        if (!state.finished) DOM.guessInput.focus();
+    }
+
+    // СЛОЙ 3: УПРАВЛЕНИЕ
+
+    function startNewGame() {
+        state.secret = generateSecretNumber();
+        state.history = [];
+        state.finished = false;
+        state.error = "";
+        state.message = "";
+
+        clearGuess();
+        render();
+    }
+
+    function checkGuess() {
+        if (state.finished) return;
+
+        const guess = readGuess();
+        state.error = "";
+        state.message = "";
+
+        const validationError = validateNumber(guess);
+        if (validationError) {
+            state.error = validationError;
+            render();
+            return;
         }
 
-        if (digits.length === 0 && digit === "0") {
-            continue;
+        if (isAlreadyTried(state.history, guess)) {
+            state.error = "Вы уже пробовали это число.";
+            render();
+            return;
         }
 
-        digits.push(digit);
+        const { bulls, cows } = countBullsAndCows(state.secret, guess);
+        state.history.unshift({ guess, bulls, cows });
+
+        if (isWin(bulls)) {
+            const attempts = state.history.length;
+            state.finished = true;
+            state.message =
+                `Победа! Угадано за ${attempts} ${pluralize(attempts, "попытку", "попытки", "попыток")}. Загаданное число: ${state.secret}.`;
+        }
+
+        clearGuess();
+        render();
     }
 
-    return digits.join("");
-}
-
-// Проверяет корректность числа.
-function validateNumber(value) {
-    if (!/^\d{4}$/.test(value)) {
-        return "Введите ровно 4 цифры без букв и символов.";
-    }
-
-    if (new Set(value).size !== 4) {
-        return "Все 4 цифры должны быть разными.";
-    }
-
-    return "";
-}
-
-// Считает быков и коров.
-function countBullsAndCows(secret, guess) {
-    let bulls = 0;
-    let cows = 0;
-
-    for (let i = 0; i < guess.length; i++) {
-        if (guess[i] === secret[i]) {
-            bulls++;
-        } else if (secret.includes(guess[i])) {
-            cows++;
+    function handleKeydown(event) {
+        if (event.key === "Enter") {
+            event.preventDefault();
+            checkGuess();
         }
     }
 
-    return { bulls, cows };
+    DOM.checkButton.addEventListener("click", checkGuess);
+    DOM.newGameButton.addEventListener("click", startNewGame);
+    DOM.guessInput.addEventListener("keydown", handleKeydown);
+
+    startNewGame();
 }
 
-// Рендерит историю из массива.
-// Новая попытка добавляется в начало массива, поэтому она отображается сверху.
-function render() {
-    const historyList = document.querySelector("#historyList");
-    const emptyHistory = document.querySelector("#emptyHistory");
-    const attemptsCount = document.querySelector("#attemptsCount");
-
-    attemptsCount.textContent = attempts;
-    historyList.innerHTML = "";
-
-    if (history.length === 0) {
-        emptyHistory.style.display = "block";
-        return;
-    }
-
-    emptyHistory.style.display = "none";
-
-    history.forEach((item) => {
-        const li = document.createElement("li");
-        li.textContent =
-            `${item.guess} → ${item.bulls} бык${getBullsEnding(item.bulls)}, ` +
-            `${item.cows} коров${getCowsEnding(item.cows)}`;
-        historyList.appendChild(li);
-    });
+if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", initBullsAndCows);
+} else {
+    initBullsAndCows();
 }
-
-// Окончания слов для красивого вывода.
-function getBullsEnding(number) {
-    if (number === 1) return "";
-    if (number >= 2 && number <= 4) return "а";
-    return "ов";
-}
-
-function getCowsEnding(number) {
-    if (number === 1) return "а";
-    if (number >= 2 && number <= 4) return "ы";
-    return "";
-}
-
-function getAttemptsEnding(number) {
-    if (number % 100 >= 11 && number % 100 <= 14) return "попыток";
-    const lastDigit = number % 10;
-    if (lastDigit === 1) return "попытку";
-    if (lastDigit >= 2 && lastDigit <= 4) return "попытки";
-    return "попыток";
-}
-
-// Сбрасывает состояние и начинает новую игру.
-function startNewGame() {
-    secretNumber = generateSecretNumber();
-    attempts = 0;
-    history = [];
-    gameFinished = false;
-
-    errorMessage.textContent = "";
-    resultMessage.textContent = "";
-    guessInput.value = "";
-    guessInput.disabled = false;
-    checkButton.disabled = false;
-
-    render();
-    guessInput.focus();
-
-    console.log("Новое загаданное число:", secretNumber);
-}
-
-// Проверяет попытку.
-function checkGuess() {
-    if (gameFinished) {
-        return;
-    }
-
-    const guess = guessInput.value.trim();
-
-    errorMessage.textContent = "";
-    resultMessage.textContent = "";
-
-    const validationError = validateNumber(guess);
-
-    if (validationError) {
-        errorMessage.textContent = validationError;
-        return;
-    }
-
-    const result = countBullsAndCows(secretNumber, guess);
-
-    attempts++;
-
-    history.unshift({
-        id: Date.now(),
-        guess,
-        bulls: result.bulls,
-        cows: result.cows
-    });
-
-    render();
-
-    if (result.bulls === 4) {
-        gameFinished = true;
-        resultMessage.textContent =
-            `Победа! Угадано за ${attempts} ${getAttemptsEnding(attempts)}.`;
-
-        guessInput.disabled = true;
-        checkButton.disabled = true;
-        return;
-    }
-
-    guessInput.value = "";
-    guessInput.focus();
-}
-
-// События.
-checkButton.addEventListener("click", checkGuess);
-newGameButton.addEventListener("click", startNewGame);
-
-guessInput.addEventListener("keydown", (event) => {
-    if (event.key === "Enter") {
-        checkGuess();
-    }
-});
-
-// Запуск игры при загрузке.
-startNewGame();
