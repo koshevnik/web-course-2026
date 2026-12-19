@@ -1,0 +1,48 @@
+<main class="app">
+  <h1>Список дел</h1>
+
+  <form class="add-form" (ngSubmit)="addTodo()">
+    <!-- [(ngModel)] — двустороннее связывание: поле ввода <-> свойство newText -->
+    <input
+      type="text"
+      name="newText"
+      placeholder="Что нужно сделать?"
+      [(ngModel)]="newText"
+    />
+    <button type="submit" [disabled]="!newText.trim()">Добавить</button>
+  </form>
+
+  <div class="filters">
+    <button
+      *ngFor="let f of filters"
+      type="button"
+      [class.active]="filter === f.value"
+      (click)="setFilter(f.value)"
+    >
+      {{ f.label }}
+    </button>
+  </div>
+
+  <!-- *ngIf: сообщение, если показывать нечего -->
+  <p class="empty" *ngIf="visibleTodos.length === 0">
+    {{ totalCount === 0 ? 'Список пуст — добавьте первую задачу' : 'В этом фильтре задач нет' }}
+  </p>
+
+  <!-- *ngFor: рендер списка задач -->
+  <ul class="list" *ngIf="visibleTodos.length > 0">
+    <li *ngFor="let todo of visibleTodos; trackBy: trackById" [class.done]="todo.done">
+      <label>
+        <input type="checkbox" [checked]="todo.done" (change)="toggleTodo(todo.id)" />
+        <span>{{ todo.text }}</span>
+      </label>
+      <button type="button" class="remove" (click)="removeTodo(todo.id)">Удалить</button>
+    </li>
+  </ul>
+
+  <footer class="stats" *ngIf="totalCount > 0">
+    <span>Всего: {{ totalCount }}</span>
+    <span>Активных: {{ activeCount }}</span>
+    <span>Выполнено: {{ doneCount }}</span>
+    <button type="button" (click)="clearDone()" [disabled]="doneCount === 0">Очистить выполненные</button>
+  </footer>
+</main>
