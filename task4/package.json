@@ -1,0 +1,12 @@
+{
+  "name": "bulls-and-cows",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "vitest run"
+  },
+  "devDependencies": {
+    "@rolldown/binding-win32-x64-msvc": "^1.5.1",
+    "vitest": "^5.1.2"
+  }
+}
